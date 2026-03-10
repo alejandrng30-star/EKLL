@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skall Hall — Restaurante Vikingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --midnight: #0a0806;
+    --forge: #1a1209;
+    --ember: #c4501a;
+    --gold: #d4a017;
+    --pale-gold: #e8c84a;
+    --bone: #e8dcc8;
+    --ash: #9a8a74;
+    --mist: #c8bca8;
+    --blood: #8b1a1a;
+    --iron: #2a2018;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--midnight);
+    color: var(--bone);
+    font-family: 'Crimson Pro', Georgia, serif;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ───── NAVIGATION ───── */
+  nav {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 100;
+    padding: 0 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 80px;
+    background: linear-gradient(to bottom, rgba(10,8,6,0.97) 0%, rgba(10,8,6,0) 100%);
+    border-bottom: 1px solid rgba(196,80,26,0.15);
+    transition: background 0.4s;
+  }
+
+  nav.scrolled {
+    background: rgba(10,8,6,0.97);
+    border-bottom-color: rgba(196,80,26,0.3);
+  }
+
+  .nav-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 30px rgba(212,160,23,0.4);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .nav-logo span.rune {
+    font-size: 1.8rem;
+    color: var(--ember);
+    filter: drop-shadow(0 0 8px rgba(196,80,26,0.7));
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 0.3rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mist);
+    text-decoration: none;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid transparent;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 1px;
+    background: var(--ember);
+    transition: width 0.3s;
+  }
+
+  .nav-links a:hover { color: var(--gold); }
+  .nav-links a:hover::after { width: 60%; }
+
+  /* ───── HERO ───── */
+  #hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 70%, rgba(196,80,26,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 20% 30%, rgba(139,26,26,0.08) 0%, transparent 50%),
+      linear-gradient(180deg, #0a0806 0%, #12090a 40%, #0e0a06 100%);
+  }
+
+  /* Animated fire particles */
+  .ember-field {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .ember-particle {
+    position: absolute;
+    bottom: -10px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--ember);
+    box-shadow: 0 0 6px var(--ember), 0 0 12px rgba(212,160,23,0.5);
+    animation: floatUp linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+    10% { opacity: 0.9; }
+    50% { opacity: 0.5; transform: translateY(-40vh) translateX(var(--drift)) scale(0.8); }
+    100% { transform: translateY(-90vh) translateX(calc(var(--drift) * 2)) scale(0.2); opacity: 0; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 0.3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    font-weight: 900;
+    line-height: 0.9;
+    color: var(--bone);
+    text-shadow:
+      0 0 60px rgba(196,80,26,0.3),
+      0 2px 0 rgba(0,0,0,0.5);
+    margin-bottom: 0.3em;
+    opacity: 0;
+    animation: fadeSlideUp 0.9s ease 0.5s forwards;
+  }
+
+  .hero-title .gold { color: var(--gold); text-shadow: 0 0 40px rgba(212,160,23,0.5), 0 2px 0 rgba(0,0,0,0.5); }
+
+  .hero-divider {
+    width: 180px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--ember), var(--gold), var(--ember), transparent);
+    margin: 1.5rem auto;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.9s forwards;
+  }
+
+  .hero-subtitle {
+    font-size: 1.25rem;
+    font-style: italic;
+    color: var(--mist);
+    letter-spacing: 0.04em;
+    max-width: 500px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 1s forwards;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: var(--ember);
+    color: var(--bone);
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 1rem 2.5rem;
+    border: 1px solid rgba(212,160,23,0.3);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 1.2s forwards;
+  }
+
+  .hero-cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(212,160,23,0.2) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .hero-cta:hover { background: #d4601e; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(196,80,26,0.4); }
+  .hero-cta:hover::before { opacity: 1; }
+
+  /* Scroll indicator */
+  .scroll-indicator {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeIn 1s ease 2s forwards;
+  }
+
+  .scroll-indicator span {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--ash);
+    text-transform: uppercase;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--ember), transparent);
+    animation: scrollPulse 2s ease infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.4; transform: scaleY(0.8); }
+    50% { opacity: 1; transform: scaleY(1); }
+  }
+
+  /* ───── SECTION SHARED ───── */
+  section { padding: 7rem 4rem; }
+
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 0.8rem;
+  }
+
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 700;
+    color: var(--bone);
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+
+  .ornament {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 3rem;
+  }
+
+  .ornament-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(196,80,26,0.4));
+  }
+
+  .ornament-line.rev {
+    background: linear-gradient(to left, transparent, rgba(196,80,26,0.4));
+  }
+
+  .ornament-symbol {
+    color: var(--ember);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  /* ───── HISTORIA ───── */
+  #historia {
+    background: linear-gradient(135deg, #0e0b08 0%, #12090a 50%, #0a0806 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #historia::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4501a' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.5;
+  }
+
+  .historia-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .historia-image-wrapper {
+    position: relative;
+  }
+
+  .historia-image {
+    width: 100%;
+    aspect-ratio: 4/5;
+    background: linear-gradient(135deg, var(--forge) 0%, var(--iron) 100%);
+    border: 1px solid rgba(196,80,26,0.2);
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .historia-image::before {
+    content: '⚔';
+    font-size: 5rem;
+    color: rgba(196,80,26,0.15);
+    position: absolute;
+  }
+
+  .historia-image-label {
+    position: absolute;
+    bottom: -1px;
+    left: -1px;
+    right: -1px;
+    padding: 1.5rem;
+    background: linear-gradient(to top, rgba(10,8,6,0.95), transparent);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .historia-frame-corner {
+    position: absolute;
+    width: 25px;
+    height: 25px;
+    border-color: var(--ember);
+    border-style: solid;
+    opacity: 0.5;
+  }
+  .historia-frame-corner.tl { top: -8px; left: -8px; border-width: 2px 0 0 2px; }
+  .historia-frame-corner.tr { top: -8px; right: -8px; border-width: 2px 2px 0 0; }
+  .historia-frame-corner.bl { bottom: -8px; left: -8px; border-width: 0 0 2px 2px; }
+  .historia-frame-corner.br { bottom: -8px; right: -8px; border-width: 0 2px 2px 0; }
+
+  .historia-text p {
+    font-size: 1.1rem;
+    line-height: 1.9;
+    color: var(--mist);
+    margin-bottom: 1.2rem;
+  }
+
+  .historia-text p:first-of-type::first-letter {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 3.5rem;
+    float: left;
+    line-height: 0.8;
+    margin-right: 0.1em;
+    color: var(--ember);
+    text-shadow: 0 0 20px rgba(196,80,26,0.5);
+    padding-top: 0.1em;
+  }
+
+  .historia-quote {
+    border-left: 2px solid var(--ember);
+    padding: 1rem 1.5rem;
+    margin: 2rem 0;
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--gold);
+    background: rgba(212,160,23,0.04);
+  }
+
+  /* ───── MENÚ DESTACADO ───── */
+  #menu {
+    background: var(--midnight);
+    position: relative;
+  }
+
+  .menu-header {
+    max-width: 1100px;
+    margin: 0 auto 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .menu-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: rgba(196,80,26,0.1);
+    border: 1px solid rgba(196,80,26,0.1);
+  }
+
+  .menu-card {
+    background: var(--forge);
+    padding: 0;
+    aspect-ratio: 3/4;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    group: true;
+  }
+
+  .menu-card-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #1a1209, #0e0a06);
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    display: grid;
+    place-items: center;
+  }
+
+  .menu-card-icon {
+    font-size: 4rem;
+    opacity: 0.08;
+    transition: all 0.4s;
+  }
+
+  .menu-card:hover .menu-card-bg { transform: scale(1.05); }
+  .menu-card:hover .menu-card-icon { opacity: 0.15; transform: scale(1.1); }
+
+  .menu-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,8,6,0.97) 30%, rgba(10,8,6,0.2) 100%);
+  }
+
+  .menu-card-content {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 2rem;
+    transform: translateY(0.5rem);
+    transition: transform 0.4s ease;
+  }
+
+  .menu-card:hover .menu-card-content { transform: translateY(0); }
+
+  .menu-card-cat {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 0.4rem;
+  }
+
+  .menu-card-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--bone);
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .menu-card-desc {
+    font-size: 0.9rem;
+    color: var(--ash);
+    line-height: 1.5;
+    opacity: 0;
+    max-height: 0;
+    transition: all 0.4s ease;
+  }
+
+  .menu-card:hover .menu-card-desc { opacity: 1; max-height: 60px; }
+
+  .menu-card-line {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--ember), var(--gold));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+
+  .menu-card:hover .menu-card-line { transform: scaleX(1); }
+
+  .view-all-link {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ember);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    transition: gap 0.3s;
+  }
+
+  .view-all-link:hover { gap: 1rem; color: var(--gold); }
+
+  /* ───── RESERVACIONES ───── */
+  #reservaciones {
+    background: linear-gradient(180deg, #0a0806 0%, #0f0b09 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .reservaciones-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .reservaciones-hero {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .reservaciones-hero .section-title { font-size: clamp(2rem, 4vw, 3.5rem); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ash);
+  }
+
+  .form-input {
+    background: rgba(26,18,9,0.8);
+    border: 1px solid rgba(196,80,26,0.2);
+    color: var(--bone);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 0.85rem 1.1rem;
+    outline: none;
+    transition: all 0.25s;
+    -webkit-appearance: none;
+  }
+
+  .form-input::placeholder { color: rgba(154,138,116,0.5); }
+
+  .form-input:focus {
+    border-color: rgba(196,80,26,0.6);
+    background: rgba(26,18,9,0.95);
+    box-shadow: 0 0 0 3px rgba(196,80,26,0.08), inset 0 0 20px rgba(196,80,26,0.03);
+  }
+
+  .form-select {
+    background: rgba(26,18,9,0.8);
+    border: 1px solid rgba(196,80,26,0.2);
+    color: var(--bone);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 0.85rem 1.1rem;
+    outline: none;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .form-select option { background: #1a1209; }
+
+  .horarios-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(196,80,26,0.15);
+    margin: 3rem 0;
+    border: 1px solid rgba(196,80,26,0.15);
+  }
+
+  .horario-item {
+    background: var(--forge);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .horario-item:hover { background: rgba(26,18,9,0.9); }
+
+  .horario-item::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--ember), transparent);
+  }
+
+  .horario-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+
+  .horario-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+
+  .horario-time {
+    font-size: 0.9rem;
+    color: var(--ash);
+    font-style: italic;
+  }
+
+  .btn-reservar {
+    width: 100%;
+    padding: 1.1rem;
+    background: var(--ember);
+    color: var(--bone);
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .btn-reservar::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.5s, height 0.5s;
+  }
+
+  .btn-reservar:hover { background: #d4601e; letter-spacing: 0.25em; }
+  .btn-reservar:active::before { width: 400px; height: 400px; }
+
+  /* ───── UBICACIÓN ───── */
+  #ubicacion {
+    background: #080604;
+    padding-bottom: 0;
+  }
+
+  .ubicacion-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .ubicacion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+    margin-bottom: 5rem;
+  }
+
+  .ubicacion-info .section-title { margin-bottom: 0; }
+
+  .info-item {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid rgba(196,80,26,0.1);
+  }
+
+  .info-item:last-child { border-bottom: none; }
+
+  .info-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(196,80,26,0.12);
+    border: 1px solid rgba(196,80,26,0.25);
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+  }
+
+  .info-content strong {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ember);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .info-content p {
+    font-size: 1rem;
+    color: var(--mist);
+    line-height: 1.5;
+  }
+
+  .map-placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #0e0a06, #12090a);
+    border: 1px solid rgba(196,80,26,0.15);
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .map-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(196,80,26,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(196,80,26,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    transform: rotate(-15deg) scale(1.5);
+  }
+
+  .map-center {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+  }
+
+  .map-pin {
+    font-size: 3rem;
+    filter: drop-shadow(0 0 15px rgba(196,80,26,0.6));
+    animation: pinPulse 2s ease infinite;
+  }
+
+  @keyframes pinPulse {
+    0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 10px rgba(196,80,26,0.5)); }
+    50% { transform: translateY(-5px); filter: drop-shadow(0 0 20px rgba(196,80,26,0.8)); }
+  }
+
+  .map-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--ember);
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  /* ───── FOOTER ───── */
+  footer {
+    background: #050403;
+    border-top: 1px solid rgba(196,80,26,0.15);
+    padding: 4rem;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(212,160,23,0.3);
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-tagline {
+    font-style: italic;
+    color: var(--ash);
+    font-size: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    list-style: none;
+    margin-bottom: 3rem;
+  }
+
+  .footer-links a {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ash);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+
+  .footer-links a:hover { color: var(--gold); }
+
+  .footer-runes {
+    font-size: 1.3rem;
+    letter-spacing: 0.5rem;
+    color: rgba(196,80,26,0.2);
+    margin-bottom: 2rem;
+  }
+
+  .footer-copy {
+    font-size: 0.8rem;
+    color: rgba(154,138,116,0.4);
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.1em;
+  }
+
+  /* ───── ANIMATIONS ───── */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+
+  /* ───── MOBILE ───── */
+  @media (max-width: 900px) {
+    nav { padding: 0 1.5rem; }
+    .nav-links { display: none; }
+    section { padding: 5rem 1.5rem; }
+    .historia-grid, .ubicacion-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .menu-grid { grid-template-columns: 1fr; }
+    .menu-card { aspect-ratio: 16/9; }
+    .form-grid { grid-template-columns: 1fr; }
+    .horarios-strip { grid-template-columns: 1fr; }
+    .menu-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ NAV ═══════════════════════════════ -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <span class="rune">⚔</span>
+    Skall Hall
+  </a>
+  <ul class="nav-links">
+    <li><a href="#historia">Nosotros</a></li>
+    <li><a href="#menu">Menú</a></li>
+    <li><a href="#reservaciones">Reservaciones</a></li>
+    <li><a href="#ubicacion">Ubicación</a></li>
+    <li><a href="#eventos">Eventos</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="ember-field" id="emberField"></div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">⚡ Zinacantepec · México · 2026 ⚡</p>
+    <h1 class="hero-title">
+      Skall<br><span class="gold">Hall</span>
+    </h1>
+    <div class="hero-divider"></div>
+    <p class="hero-subtitle">
+      Donde los guerreros y la nobleza se reúnen a celebrar.<br>
+      Cocina forjada en fuego, servida con honor.
+    </p>
+    <a href="#reservaciones" class="hero-cta">
+      ᚱ &nbsp; Reservar Tu Mesa &nbsp; ᚱ
+    </a>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Descubrir</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ HISTORIA ═══════════════════════════════ -->
+<section id="historia">
+  <div class="historia-grid">
+    <div class="historia-image-wrapper reveal">
+      <div class="historia-image">
+        <span style="font-size:6rem;opacity:0.12;">🪓</span>
+        <div class="historia-image-label">⚔ Nuestra Cocina — Desde el Corazón del Norte ⚔</div>
+      </div>
+      <div class="historia-frame-corner tl"></div>
+      <div class="historia-frame-corner tr"></div>
+      <div class="historia-frame-corner bl"></div>
+      <div class="historia-frame-corner br"></div>
+    </div>
+
+    <div class="historia-text reveal reveal-delay-2">
+      <p class="section-label">▸ Nuestra Historia</p>
+      <h2 class="section-title">Forjados en<br>la Tradición</h2>
+      <div class="ornament">
+        <div class="ornament-line"></div>
+        <span class="ornament-symbol">ᚢ</span>
+        <div class="ornament-line rev"></div>
+      </div>
+      <p>
+        En las antiguas sagas, los grandes banquetes eran el alma de la comunidad vikinga. Skall Hall nació de ese mismo espíritu: un lugar donde el fuego nunca se apaga, los sabores son honestos y cada plato cuenta una historia de mar, bosque y conquista.
+      </p>
+      <div class="historia-quote">
+        "El festín del guerrero no termina hasta que el último skål ha sido alzado."
+      </div>
+      <p>
+        Nuestros chefs dominan técnicas ancestrales —ahumados lentos, marinados con hierbas del norte, carnes selladas sobre brasas vivas— combinadas con ingredientes frescos de nuestra tierra mexicana.
+      </p>
+    </div>
+  </div>
+
+  <div style="max-width:1100px;margin:0 auto;margin-top:6rem;display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center" class="reveal">
+    <div class="historia-text">
+      <p class="section-label">▸ Misión y Visión</p>
+      <h2 class="section-title">Nuestro<br>Propósito</h2>
+      <div class="ornament">
+        <div class="ornament-line"></div>
+        <span class="ornament-symbol">ᚠ</span>
+        <div class="ornament-line rev"></div>
+      </div>
+      <p>
+        <strong style="color:var(--gold)">Misión:</strong> Ofrecer una experiencia gastronómica única que honra la cultura vikinga a través de sabores auténticos, un ambiente inmersivo y un servicio digno de los grandes salones del norte.
+      </p>
+      <br>
+      <p>
+        <strong style="color:var(--gold)">Visión:</strong> Convertirnos en el referente de la gastronomía temática en México, donde cada visita sea un viaje en el tiempo y cada bocado un acto de celebración.
+      </p>
+    </div>
+
+    <!-- Equipo -->
+    <div>
+      <p class="section-label">▸ Nuestro Equipo</p>
+      <h2 class="section-title" style="margin-bottom:2rem">Los Guerreros<br>de la Cocina</h2>
+      <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
+        <div style="text-align:center" class="reveal reveal-delay-1">
+          <div style="width:70px;height:70px;border-radius:50%;background:var(--forge);border:2px solid rgba(196,80,26,0.3);display:grid;place-items:center;font-size:1.8rem;margin:0 auto 0.6rem">👨‍🍳</div>
+          <span style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--ember);text-transform:uppercase">Chef</span>
+        </div>
+        <div style="text-align:center" class="reveal reveal-delay-2">
+          <div style="width:70px;height:70px;border-radius:50%;background:var(--forge);border:2px solid rgba(196,80,26,0.3);display:grid;place-items:center;font-size:1.8rem;margin:0 auto 0.6rem">🧑‍🍳</div>
+          <span style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--ember);text-transform:uppercase">Pinche</span>
+        </div>
+        <div style="text-align:center" class="reveal reveal-delay-3">
+          <div style="width:70px;height:70px;border-radius:50%;background:var(--forge);border:2px solid rgba(196,80,26,0.3);display:grid;place-items:center;font-size:1.8rem;margin:0 auto 0.6rem">🏛️</div>
+          <span style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--ember);text-transform:uppercase">Gerente</span>
+        </div>
+        <div style="text-align:center" class="reveal reveal-delay-1">
+          <div style="width:70px;height:70px;border-radius:50%;background:var(--forge);border:2px solid rgba(196,80,26,0.3);display:grid;place-items:center;font-size:1.8rem;margin:0 auto 0.6rem">👨‍🍳</div>
+          <span style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--ember);text-transform:uppercase">Chef</span>
+        </div>
+        <div style="text-align:center" class="reveal reveal-delay-2">
+          <div style="width:70px;height:70px;border-radius:50%;background:var(--forge);border:2px solid rgba(196,80,26,0.3);display:grid;place-items:center;font-size:1.8rem;margin:0 auto 0.6rem">🍽️</div>
+          <span style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--ember);text-transform:uppercase">Mesero</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ MENÚ ═══════════════════════════════ -->
+<section id="menu">
+  <div class="menu-header reveal">
+    <div>
+      <p class="section-label">▸ Menú Destacado</p>
+      <h2 class="section-title">El Festín<br>del Guerrero</h2>
+    </div>
+    <a href="#" class="view-all-link">Ver Menú Completo →</a>
+  </div>
+
+  <!-- Desayunos, Comidas, Cenas + Bebidas + Postres -->
+  <div class="menu-grid reveal" style="max-width:1100px;margin:0 auto 3rem">
+    <div class="menu-card">
+      <div class="menu-card-bg">
+        <span class="menu-card-icon">🌄</span>
+      </div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Desayunos</p>
+        <h3 class="menu-card-name">Alba del<br>Jarl</h3>
+        <p class="menu-card-desc">Huevos sellados con mantequilla nórdica, pan artesanal y embutidos ahumados.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg">
+        <span class="menu-card-icon">🍖</span>
+      </div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Comidas</p>
+        <h3 class="menu-card-name">Costilla del<br>Berserker</h3>
+        <p class="menu-card-desc">Costilla de res ahumada 8 horas con salsa de cerveza negra y miel silvestre.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg">
+        <span class="menu-card-icon">🌙</span>
+      </div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Cenas</p>
+        <h3 class="menu-card-name">Festín de<br>Odín</h3>
+        <p class="menu-card-desc">Tabla para compartir: cerdo al horno, cordero glaseado y vegetales a las brasas.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+  </div>
+
+  <div class="menu-grid reveal" style="max-width:1100px;margin:0 auto 3rem;grid-template-columns:repeat(3,1fr)">
+    <div class="menu-card">
+      <div class="menu-card-bg"><span class="menu-card-icon">🍺</span></div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Bebidas</p>
+        <h3 class="menu-card-name">Hidromiel<br>Vikingo</h3>
+        <p class="menu-card-desc">Bebida ancestral elaborada con miel de abeja y especias nórdicas.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg"><span class="menu-card-icon">🍹</span></div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Coctelería</p>
+        <h3 class="menu-card-name">Tormenta<br>del Norte</h3>
+        <p class="menu-card-desc">Cóctel de vodka de trigo, jengibre fresco, limón y extracto de pino.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg"><span class="menu-card-icon">🍰</span></div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <p class="menu-card-cat">Postres</p>
+        <h3 class="menu-card-name">Pastel de<br>los Dioses</h3>
+        <p class="menu-card-desc">Bizcocho de miel y avena con crema de vainilla e higos caramelizados.</p>
+      </div>
+      <div class="menu-card-line"></div>
+    </div>
+  </div>
+
+  <!-- Menú Infantil -->
+  <div style="max-width:1100px;margin:0 auto;padding:2rem;background:rgba(26,18,9,0.5);border:1px solid rgba(196,80,26,0.1);display:flex;align-items:center;gap:2rem" class="reveal">
+    <span style="font-size:2.5rem">👶</span>
+    <div>
+      <p style="font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--ember)">Menú Infantil</p>
+      <p style="font-size:1rem;color:var(--mist)">Los pequeños guerreros también tienen su lugar en el salón. Platillos especiales para niños, adaptados a sus gustos y porciones.</p>
+    </div>
+    <a href="#" style="margin-left:auto;font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.15em;color:var(--ember);text-decoration:none;white-space:nowrap">Ver más →</a>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ RESERVACIONES ═══════════════════════════════ -->
+<section id="reservaciones">
+  <div class="reservaciones-inner">
+    <div class="reservaciones-hero reveal">
+      <p class="section-label" style="text-align:center">▸ Reservaciones</p>
+      <h2 class="section-title" style="text-align:center">Asegura Tu<br>Lugar en el Salón</h2>
+      <div class="ornament" style="max-width:400px;margin:0 auto 0">
+        <div class="ornament-line"></div>
+        <span class="ornament-symbol">ᚺ</span>
+        <div class="ornament-line rev"></div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:3fr 2fr;gap:3rem;margin-top:3rem" class="reveal">
+      <!-- FORMULARIO -->
+      <div style="background:rgba(26,18,9,0.6);border:1px solid rgba(196,80,26,0.15);padding:2.5rem">
+        <p style="font-family:'Cinzel Decorative',serif;font-size:0.9rem;color:var(--gold);text-align:center;margin-bottom:2rem;letter-spacing:0.1em">Formulario de Reservación</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Nombre Completo</label>
+            <input type="text" class="form-input" placeholder="Tu nombre">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" class="form-input" placeholder="+52 555 000 0000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-input" placeholder="tu@email.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">No. de Personas</label>
+            <input type="number" class="form-input" placeholder="2" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha</label>
+            <input type="date" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora</label>
+            <select class="form-select form-input">
+              <option value="">Seleccionar</option>
+              <option>08:00 AM — Desayuno</option>
+              <option>01:00 PM — Comida</option>
+              <option>07:00 PM — Cena</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ocasión</label>
+            <select class="form-select form-input">
+              <option value="">Tipo de evento</option>
+              <option>Celebración personal</option>
+              <option>Cena empresarial</option>
+              <option>Cumpleaños</option>
+              <option>Banquete</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zona Preferida</label>
+            <select class="form-select form-input">
+              <option value="">Zona del salón</option>
+              <option>Salón Principal</option>
+              <option>Junto a las Brasas</option>
+              <option>Zona Privada</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Comentario</label>
+            <input type="text" class="form-input" placeholder="¿Algo especial que debamos saber?">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Requerimientos Especiales</label>
+            <input type="text" class="form-input" placeholder="Alergias, dietas o peticiones">
+          </div>
+        </div>
+        <button class="btn-reservar" onclick="this.textContent='⚔ ¡Reserva Confirmada! ⚔';this.style.background='#2a6b2a';setTimeout(()=>{this.textContent='ᚱ Confirmar Reservación ᚱ';this.style.background='var(--ember)'},3000)">ᚱ Confirmar Reservación ᚱ</button>
+      </div>
+
+      <!-- POLÍTICAS -->
+      <div>
+        <div style="background:rgba(26,18,9,0.6);border:1px solid rgba(196,80,26,0.15);padding:2rem;margin-bottom:1.5rem">
+          <p style="font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--ember);margin-bottom:1rem">Políticas de Reservación</p>
+          <p style="font-size:0.95rem;color:var(--mist);line-height:1.8">
+            • Las reservaciones deben hacerse con al menos 24 horas de anticipación.<br><br>
+            • Para grupos de 10+ personas se requiere depósito.<br><br>
+            • Cancelaciones sin costo hasta 12 horas antes.<br><br>
+            • Nos reservamos el derecho de mantener la mesa máximo 15 minutos tras la hora reservada.<br><br>
+            • Eventos especiales requieren contrato por separado.
+          </p>
+        </div>
+
+        <div style="background:rgba(139,26,26,0.08);border:1px solid rgba(139,26,26,0.2);padding:1.5rem">
+          <p style="font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.2em;color:var(--ember);text-transform:uppercase;margin-bottom:0.5rem">📞 Reserva por Teléfono</p>
+          <p style="font-size:1.3rem;color:var(--gold);font-family:'Cinzel',serif">+52 722 000 0000</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HORARIOS -->
+    <div style="margin-top:4rem" class="reveal">
+      <p style="font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--ember);text-align:center;margin-bottom:2rem">▸ Horarios</p>
+      <div class="horarios-strip">
+        <div class="horario-item">
+          <div class="horario-icon">🌄</div>
+          <div class="horario-name">Desayuno</div>
+          <div class="horario-time">8:00 AM — 11:30 AM</div>
+        </div>
+        <div class="horario-item">
+          <div class="horario-icon">☀️</div>
+          <div class="horario-name">Comida</div>
+          <div class="horario-time">1:00 PM — 5:00 PM</div>
+        </div>
+        <div class="horario-item">
+          <div class="horario-icon">🌙</div>
+          <div class="horario-name">Cena</div>
+          <div class="horario-time">7:00 PM — 11:00 PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ EVENTOS ═══════════════════════════════ -->
+<section id="eventos" style="background:linear-gradient(135deg,#0e0b08,#12090a)">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="reveal" style="text-align:center;margin-bottom:4rem">
+      <p class="section-label">▸ Eventos Especiales</p>
+      <h2 class="section-title">Celebra como<br>un Verdadero Vikingo</h2>
+      <div class="ornament" style="max-width:400px;margin:0 auto">
+        <div class="ornament-line"></div>
+        <span class="ornament-symbol">ᚲ</span>
+        <div class="ornament-line rev"></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5px;background:rgba(196,80,26,0.08);border:1px solid rgba(196,80,26,0.08)">
+      <div style="background:var(--forge);padding:3rem;position:relative;overflow:hidden" class="reveal">
+        <div style="position:absolute;top:-20px;right:-20px;font-size:6rem;opacity:0.05">🏢</div>
+        <p style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--ember);margin-bottom:0.8rem">Corporativo</p>
+        <h3 style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;color:var(--bone);margin-bottom:1rem">Cenas<br>Empresariales</h3>
+        <p style="font-size:0.95rem;color:var(--ash);line-height:1.7">Sal del salón de juntas y lleva a tu equipo al Gran Salón Vikingo. Experiencias únicas para eventos corporativos que no se olvidan.</p>
+        <a href="#" style="display:inline-block;margin-top:1.5rem;font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.15em;color:var(--ember);text-decoration:none;border-bottom:1px solid rgba(196,80,26,0.3);padding-bottom:2px">Consultar Paquetes →</a>
+      </div>
+      <div style="background:var(--forge);padding:3rem;position:relative;overflow:hidden" class="reveal reveal-delay-2">
+        <div style="position:absolute;top:-20px;right:-20px;font-size:6rem;opacity:0.05">🎂</div>
+        <p style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--ember);margin-bottom:0.8rem">Privado</p>
+        <h3 style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;color:var(--bone);margin-bottom:1rem">Cumpleaños<br>y Banquetes</h3>
+        <p style="font-size:0.95rem;color:var(--ash);line-height:1.7">Tu día merece ser recordado como la gran saga que es. Montaje exclusivo, menú personalizado y la ambientación épica de Skall Hall.</p>
+        <a href="#" style="display:inline-block;margin-top:1.5rem;font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.15em;color:var(--ember);text-decoration:none;border-bottom:1px solid rgba(196,80,26,0.3);padding-bottom:2px">Cotizar Evento →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ UBICACIÓN ═══════════════════════════════ -->
+<section id="ubicacion">
+  <div class="ubicacion-inner">
+    <div class="ubicacion-grid">
+      <div class="reveal">
+        <p class="section-label">▸ Ubicación y Contacto</p>
+        <h2 class="section-title">Encuéntranos<br>en el Salón</h2>
+        <div class="ornament">
+          <div class="ornament-line"></div>
+          <span class="ornament-symbol">ᚦ</span>
+          <div class="ornament-line rev"></div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">📍</div>
+          <div class="info-content">
+            <strong>Dirección</strong>
+            <p>Av. Los Vikingos 1066, Centro<br>Zinacantepec, México</p>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">📞</div>
+          <div class="info-content">
+            <strong>Teléfono</strong>
+            <p>+52 722 000 0000</p>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">⏰</div>
+          <div class="info-content">
+            <strong>Horario</strong>
+            <p>Lun–Dom: 8:00 AM – 11:00 PM</p>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">📧</div>
+          <div class="info-content">
+            <strong>Email</strong>
+            <p>contacto@skallhall.mx</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-placeholder reveal reveal-delay-2">
+        <div class="map-grid"></div>
+        <div class="map-center">
+          <div class="map-pin">📍</div>
+          <div class="map-label">Skall Hall</div>
+          <div style="font-size:0.75rem;color:var(--ash);margin-top:0.3rem;font-style:italic">Zinacantepec, México</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+<footer id="contacto">
+  <div class="footer-logo">Skall Hall</div>
+  <p class="footer-tagline">Donde cada comida es una saga</p>
+  <ul class="footer-links">
+    <li><a href="#historia">Nosotros</a></li>
+    <li><a href="#menu">Menú</a></li>
+    <li><a href="#reservaciones">Reservaciones</a></li>
+    <li><a href="#ubicacion">Ubicación</a></li>
+    <li><a href="#eventos">Eventos</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+  <div class="footer-runes">ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ ᚷ ᚹ ᚺ ᚾ ᛁ ᛃ</div>
+  <p class="footer-copy">© 2026 Skall Hall — Todos los derechos reservados</p>
+</footer>
+
+<script>
+  // ── Ember particles
+  const field = document.getElementById('emberField');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'ember-particle';
+    const x = Math.random() * 100;
+    const drift = (Math.random() - 0.5) * 120;
+    const dur = 4 + Math.random() * 8;
+    const delay = Math.random() * 10;
+    const size = 2 + Math.random() * 3;
+    p.style.cssText = `left:${x}%;width:${size}px;height:${size}px;--drift:${drift}px;animation-duration:${dur}s;animation-delay:-${delay}s;`;
+    if (Math.random() > 0.5) p.style.background = 'var(--gold)';
+    field.appendChild(p);
+  }
+
+  // ── Scroll nav
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // ── Intersection Observer for reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
